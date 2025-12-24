@@ -5,22 +5,31 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.0</version>
+        <version>3.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>ma.formations.multiconnector</groupId>
-    <artifactId>bank-service-multi-connector</artifactId>
+    <artifactId>bank-service-multi-connector-jwt</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>bank-service-multi-connector</name>
-    <description>bank-service-multi-connector</description>
+    <name>bank-service-multi-connector-jwt</name>
+    <description>bank-service-multi-connector-jwt</description>
     <properties>
         <java.version>17</java.version>
         <protobuf.version>3.25.0</protobuf.version>
         <grpc.version>1.59.0</grpc.version>
-        <grpc.server.spring.boot.starter>2.15.0.RELEASE</grpc.server.spring.boot.starter>
-        <grpc.server.spring.boot.autoconfigure>2.15.0.RELEASE</grpc.server.spring.boot.autoconfigure>
+        <grpc.server.spring.boot.starter>3.0.0.RELEASE</grpc.server.spring.boot.starter>
+        <grpc.server.spring.boot.autoconfigure>3.0.0.RELEASE</grpc.server.spring.boot.autoconfigure>
     </properties>
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt</artifactId>
+            <version>0.9.1</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -48,6 +57,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
+            <version>1.18.36</version>
             <optional>true</optional>
         </dependency>
         <dependency>
@@ -133,11 +143,7 @@
             <artifactId>grpc-server-spring-boot-autoconfigure</artifactId>
             <version>${grpc.server.spring.boot.autoconfigure}</version>
         </dependency>
-        <dependency>
-            <groupId>javax.annotation</groupId>
-            <artifactId>javax.annotation-api</artifactId>
-            <version>1.3.2</version>
-        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>

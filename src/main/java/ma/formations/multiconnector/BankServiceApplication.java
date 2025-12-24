@@ -3,13 +3,26 @@ package ma.formations.multiconnector;
 import ma.formations.multiconnector.dtos.bankaccount.AddBankAccountRequest;
 import ma.formations.multiconnector.dtos.customer.AddCustomerRequest;
 import ma.formations.multiconnector.dtos.transaction.AddWirerTransferRequest;
+import ma.formations.multiconnector.dtos.user.PermissionVo;
+import ma.formations.multiconnector.dtos.user.RoleVo;
+import ma.formations.multiconnector.dtos.user.UserVo;
+import ma.formations.multiconnector.enums.Permisssions;
+import ma.formations.multiconnector.enums.Roles;
 import ma.formations.multiconnector.service.IBankAccountService;
 import ma.formations.multiconnector.service.ICustomerService;
 import ma.formations.multiconnector.service.ITransactionService;
+import ma.formations.multiconnector.service.IUserService;
+import net.devh.boot.grpc.server.security.authentication.BasicGrpcAuthenticationReader;
+import net.devh.boot.grpc.server.security.authentication.GrpcAuthenticationReader;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Arrays;
+import java.util.List;
 
 @SpringBootApplication
 public class BankServiceApplication {
@@ -18,11 +31,21 @@ public class BankServiceApplication {
         SpringApplication.run(BankServiceApplication.class, args);
     }
 
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public GrpcAuthenticationReader grpcAuthenticationReader() {
+        return new BasicGrpcAuthenticationReader();
+    }
 
     @Bean
     CommandLineRunner initDataBase(ICustomerService customerService,
                                    IBankAccountService bankAccountService,
-                                   ITransactionService transactionService) {
+                                   ITransactionService transactionService,
+                                   IUserService userService) {
 
         return args -> {
             customerService.createCustomer(AddCustomerRequest.builder().
@@ -112,6 +135,90 @@ public class BankServiceApplication {
                     amount(300.0).
                     username("user2").
                     build());
+
+            //Add all permissions
+            Arrays.stream(Permisssions.values()).toList().forEach(permisssions ->
+                    userService.save(PermissionVo.builder().authority(permisssions.name()).build()));
+
+            //Agent guichet pour toutes les opérations CRUD.
+            RoleVo roleaAgentGuichet = RoleVo.builder().
+                    authority(Roles.ROLE_AGENT_GUICHET.name()).
+                    authorities(List.of(
+                            userService.getPermissionByName(Permisssions.GET_ALL_CUSTUMERS.name()),
+                            userService.getPermissionByName(Permisssions.GET_CUSTOMER_BY_IDENTITY.name()),
+                            userService.getPermissionByName(Permisssions.CREATE_CUSTOMER.name()),
+                            userService.getPermissionByName(Permisssions.UPDATE_CUSTOMER.name()),
+                            userService.getPermissionByName(Permisssions.DELETE_CUSTOMER.name()),
+                            userService.getPermissionByName(Permisssions.GET_ALL_BANK_ACCOUNT.name()),
+                            userService.getPermissionByName(Permisssions.GET_BANK_ACCOUNT_BY_RIB.name()),
+                            userService.getPermissionByName(Permisssions.CREATE_BANK_ACCOUNT.name()))).
+                    build();
+            //Agent guichet pour lecture seule.
+            RoleVo roleaAgentGuichetGet = RoleVo.builder().
+                    authority(Roles.ROLE_AGENT_GUICHET_GET.name()).
+                    authorities(List.of(
+                            userService.getPermissionByName(Permisssions.GET_ALL_CUSTUMERS.name()),
+                            userService.getPermissionByName(Permisssions.GET_CUSTOMER_BY_IDENTITY.name()),
+                            userService.getPermissionByName(Permisssions.GET_ALL_BANK_ACCOUNT.name()),
+                            userService.getPermissionByName(Permisssions.GET_BANK_ACCOUNT_BY_RIB.name()))).
+                    build();
+
+            RoleVo roleClient = RoleVo.builder().
+                    authority(Roles.ROLE_CLIENT.name()).
+                    authorities(List.of(
+                            userService.getPermissionByName(Permisssions.GET_CUSTOMER_BY_IDENTITY.name()),
+                            userService.getPermissionByName(Permisssions.GET_BANK_ACCOUNT_BY_RIB.name()),
+                            userService.getPermissionByName(Permisssions.ADD_WIRED_TRANSFER.name()),
+                            userService.getPermissionByName(Permisssions.GET_TRANSACTIONS.name())
+                    )).build();
+            userService.save(roleaAgentGuichet);
+            userService.save(roleaAgentGuichetGet);
+            userService.save(roleClient);
+
+            UserVo agentGuichet = UserVo.builder().
+                    username("agentguichet").
+                    password("agentguichet").
+                    authorities(List.of(roleaAgentGuichet)).
+                    accountNonExpired(true).
+                    accountNonLocked(true).
+                    credentialsNonExpired(true).
+                    enabled(true).
+                    build();
+
+            UserVo agentGuichet2 = UserVo.builder().
+                    username("agentguichet2").
+                    password("agentguichet2").
+                    authorities(List.of(roleaAgentGuichetGet)).
+                    accountNonExpired(true).
+                    accountNonLocked(true).
+                    credentialsNonExpired(true).
+                    enabled(true).
+                    build();
+
+            UserVo client = UserVo.builder().
+                    username("client").
+                    password("client").
+                    authorities(List.of(roleClient)).
+                    accountNonExpired(true).
+                    accountNonLocked(true).
+                    credentialsNonExpired(true).
+                    enabled(true).
+                    build();
+
+            UserVo admin = UserVo.builder().
+                    username("admin").
+                    password("admin").
+                    authorities(List.of(roleaAgentGuichet, roleClient)).
+                    accountNonExpired(true).
+                    accountNonLocked(true).
+                    credentialsNonExpired(true).
+                    enabled(true).
+                    build();
+
+            userService.save(agentGuichet);
+            userService.save(agentGuichet2);
+            userService.save(client);
+            userService.save(admin);
         };
     }
 }
